@@ -185,6 +185,12 @@
 
   .month-dialog-body {
     padding: 2px 10px 16px;
+    /* Lo scorrimento orizzontale della tabella avviene qui, non nel
+     * .register-scroll: cosi l'intestazione della tabella puo restare
+     * fissa in alto mentre si scorre in verticale (con overflow-x:auto
+     * sul .register-scroll, l'overflow-y diventava auto e la thead
+     * fissa non funzionava piu). */
+    overflow-x: auto;
   }
 
   .month-dialog-body .month-body .ch-wrap.small {
@@ -280,8 +286,13 @@
   }
 
   .month-dialog-body .month-card table tbody tr > td:first-child .date-cell {
+    /* Data sopra, badge del giorno (SAB / DOM / FESTA) sotto: messi
+     * in riga, il badge usciva dalla colonna e finiva sopra la Nota
+     * e sopra la colonna Ore nelle righe del fine settimana. */
+    flex-direction: column !important;
+    align-items: flex-start !important;
     flex-wrap: wrap !important;
-    gap: 4px !important;
+    gap: 3px !important;
     padding: 0 !important;
     background: transparent !important;
   }
@@ -292,13 +303,22 @@
   }
 
   .month-dialog-body .month-card table tbody tr > td:first-child .date-cell input {
-    width: 104px !important;
-    flex: 0 1 104px !important;
+    width: 110px !important;
+    flex: 0 1 110px !important;
     min-height: 34px !important;
   }
 
+  .month-dialog-body .month-card table tbody tr > td:first-child .date-cell .weekend-badge {
+    margin-left: 0 !important;
+  }
+
+  .month-dialog-body .month-card table tbody tr > td:first-child {
+    width: 122px !important;
+    min-width: 122px !important;
+  }
+
   .month-dialog-body .register-scroll {
-    overflow-x: auto;
+    overflow: visible;
     -webkit-overflow-scrolling: touch;
   }
 
