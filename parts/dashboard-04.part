@@ -56,6 +56,39 @@ function addRow(mIdx){
   if(body) body.classList.add('open');
 }
 
+// Mantiene il punto di lavoro dopo un aggiornamento che deve ricreare le righe.
+// Non cambia le registrazioni: conserva solo mesi aperti e posizione visiva.
+function preserveMonthPosition(mIdx,eIdx,action){
+  const grid=document.getElementById('monthsGrid');
+  if(!grid)return action();
+  const openIds=[...grid.querySelectorAll('.month-body.open')].map(el=>el.id);
+  const oldRow=document.getElementById('dayrow-'+mIdx+'-'+eIdx);
+  const oldDate=oldRow?.querySelector('input[type=date]')?.value||'';
+  const y=window.scrollY;
+  const oldTop=oldRow?.getBoundingClientRect().top;
+  const scrolls=[];
+  let node=oldRow?.parentElement;
+  while(node&&node!==document.body){
+    if(node.scrollHeight>node.clientHeight+1 && getComputedStyle(node).overflowY!=='visible'){
+      scrolls.push({id:node.id,el:node,top:node.scrollTop});
+    }
+    node=node.parentElement;
+  }
+  const result=action();
+  openIds.forEach(id=>document.getElementById(id)?.classList.add('open'));
+  const restore=()=>{
+    openIds.forEach(id=>document.getElementById(id)?.classList.add('open'));
+    scrolls.forEach(s=>{const el=s.id?document.getElementById(s.id):s.el;if(el?.isConnected)el.scrollTop=s.top;});
+    const rows=[...document.querySelectorAll('#mbody-'+mIdx+' tbody tr')];
+    const found=(oldDate&&rows.find(row=>row.querySelector('input[type=date]')?.value===oldDate))||document.getElementById('dayrow-'+mIdx+'-'+eIdx);
+    if(found&&Number.isFinite(oldTop)){
+      window.scrollBy({top:found.getBoundingClientRect().top-oldTop,behavior:'instant'});
+    }else window.scrollTo({top:y,behavior:'instant'});
+  };
+  restore();
+  requestAnimationFrame(()=>{restore();requestAnimationFrame(restore);});
+  return result;
+}
 function updateEntry(mIdx, eIdx, field, value){
   const month = ensureYear(currentYear).months[mIdx];
   const entry = month.entries[eIdx];
@@ -81,15 +114,18 @@ function updateEntry(mIdx, eIdx, field, value){
     });
     saveData();
     renderTotals();
-    renderMonths();
+    preserveMonthPosition(mIdx,eIdx,()=>renderMonths());
     const body=document.getElementById('mbody-'+mIdx); if(body)body.classList.add('open');
     renderMonthChart(mIdx);
     renderYearChart();
     return;
   }
   if(field==='lavorato' || field==='ferie'){
-    saveData(); renderMonths();
-    const b2=document.getElementById('mbody-'+mIdx); if(b2)b2.classList.add('open');
+    // Aggiornamento puntuale: non sostituire il DOM del mese né perdere il focus.
+    const row=document.getElementById('dayrow-'+mIdx+'-'+eIdx);
+    const other=row?.querySelector(field==='lavorato'?'.ferie-check':'.workday-check');
+    if(other)other.checked=!!entry[field==='lavorato'?'ferie':'lavorato'];
+    renderMonthTotal(mIdx);
     renderMonthChart(mIdx); renderTotals(); renderYearChart();
     return;
   }
