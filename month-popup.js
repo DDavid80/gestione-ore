@@ -183,15 +183,72 @@
     window.renderMonths = wrapped;
   }
 
-  // 3) "Apri il registro giornaliero" e l'apertura di un giorno dall'agenda
-  // NON vengono intercettati, di proposito: come prima, riportano alla
-  // sezione dei mesi (con il mese aperto in pagina e scorrimento al
-  // registro). Il pop-up si apre solo cliccando la testata di un mese
-  // nella griglia dei mesi.
+  // 3) "Apri il registro giornaliero" NON deve piu aprire il mese in
+  // pagina: la versione originale faceva body.classList.add('open') e
+  // scorreva alla tabella dentro il corpo, cosi dicembre arrivava gia
+  // aperto come tendina e solo cliccandoci sopra si apriva il pop-up:
+  // doppio comportamento, sembrava finto. Ora imposta solo il filtro
+  // del mese, chiude tutti i corpi in pagina e scorre alla scheda del
+  // mese, che resta chiusa finche non la si clicca (e allora si apre
+  // il pop-up). Stesso discorso per il click su un giorno del calendario
+  // dell'agenda: apre il pop-up del mese e porta il fuoco su quel giorno,
+  // invece di espandere la tendina in pagina.
+  function installOpenAgendaMonth() {
+    if (typeof window.openAgendaMonth !== 'function' || window.openAgendaMonth.__monthPopup) return;
+    var orig = window.openAgendaMonth;
+    var wrapped = function () {
+      try {
+        var mIdx = 0;
+        try { mIdx = agendaMonthIndex(); } catch (e) {}
+        var sel = document.getElementById('monthFilter');
+        if (sel) sel.value = String(mIdx);
+        try { setMonthFilter(String(mIdx)); } catch (e) {}
+        // Nessun mese deve arrivare gia aperto come tendina.
+        try {
+          var openBodies = document.querySelectorAll('.month-body.open');
+          for (var i = 0; i < openBodies.length; i++) openBodies[i].classList.remove('open');
+        } catch (e) {}
+        var body = monthBody(mIdx);
+        var card = (body && body.closest) ? body.closest('.month-card') : null;
+        var target = card || document.getElementById('monthsGrid');
+        if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (e) {
+        return orig.apply(this, arguments);
+      }
+    };
+    wrapped.__monthPopup = true;
+    window.openAgendaMonth = wrapped;
+  }
+
+  function installOpenAgendaDay() {
+    if (typeof window.openAgendaDay !== 'function' || window.openAgendaDay.__monthPopup) return;
+    var orig = window.openAgendaDay;
+    var wrapped = function (mIdx, eIdx) {
+      var sel = document.getElementById('monthFilter');
+      if (sel) sel.value = String(mIdx);
+      try { setMonthFilter(String(mIdx)); } catch (e) {}
+      if (openMonthPopup(mIdx)) {
+        setTimeout(function () {
+          var row = document.getElementById('dayrow-' + mIdx + '-' + eIdx);
+          if (row) {
+            if (row.scrollIntoView) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            var input = row.querySelector ? row.querySelector('td:nth-child(3) input') : null;
+            if (input && input.focus) input.focus({ preventScroll: true });
+          }
+        }, 80);
+        return;
+      }
+      return orig.apply(this, arguments);
+    };
+    wrapped.__monthPopup = true;
+    window.openAgendaDay = wrapped;
+  }
 
   function boot() {
     installToggleMonth();
     installRenderMonths();
+    installOpenAgendaMonth();
+    installOpenAgendaDay();
   }
 
   if (document.readyState === 'loading') {
