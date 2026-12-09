@@ -299,7 +299,7 @@ function updateFerieMonth(mIdx, col, value){
 // Saldo REC da cedolino: rettifiche cumulative, senza modificare le registrazioni.
 function setRecSaldoOfficial(value){
   const raw=String(value).trim().replace(',', '.');
-  if(!/^-?\\d+(?:\\.\\d{1,2})?$/.test(raw) || !Number.isFinite(Number(raw))){
+  if(!/^-?\d+(?:\.\d{1,2})?$/.test(raw) || !Number.isFinite(Number(raw))){
     showToast('Inserisci un saldo REC valido (es. 40,03).');
     renderFerie();
     return;
