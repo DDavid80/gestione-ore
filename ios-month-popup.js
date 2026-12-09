@@ -210,43 +210,16 @@
     window.setGraphicStyle = wrapped;
   }
 
-  // 4) Anche "Apri il registro giornaliero" dell'agenda, in iOS, apre il pop-up.
-  function installAgendaOpeners() {
-    if (typeof window.openAgendaMonth === 'function' && !window.openAgendaMonth.__iosPopup) {
-      var origMonth = window.openAgendaMonth;
-      var wrappedMonth = function () {
-        if (isIOS() && typeof agendaMonthIndex === 'function' && openMonthPopup(agendaMonthIndex())) return;
-        return origMonth.apply(this, arguments);
-      };
-      wrappedMonth.__iosPopup = true;
-      window.openAgendaMonth = wrappedMonth;
-    }
-    if (typeof window.openAgendaDay === 'function' && !window.openAgendaDay.__iosPopup) {
-      var origDay = window.openAgendaDay;
-      var wrappedDay = function (mIdx, eIdx) {
-        if (isIOS() && openMonthPopup(mIdx)) {
-          setTimeout(function () {
-            var row = document.getElementById('dayrow-' + mIdx + '-' + eIdx);
-            if (row) {
-              row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              var input = row.querySelector('td:nth-child(3) input');
-              if (input) input.focus({ preventScroll: true });
-            }
-          }, 80);
-          return;
-        }
-        return origDay.apply(this, arguments);
-      };
-      wrappedDay.__iosPopup = true;
-      window.openAgendaDay = wrappedDay;
-    }
-  }
+  // 4) "Apri il registro giornaliero" e l'apertura di un giorno dall'agenda
+  // NON vengono intercettati, di proposito: come prima, riportano alla
+  // sezione dei mesi (con il mese aperto in pagina e scorrimento al
+  // registro). Il pop-up si apre solo cliccando la testata di un mese
+  // nella griglia dei mesi.
 
   function boot() {
     installToggleMonth();
     installRenderMonths();
     installSetGraphicStyle();
-    installAgendaOpeners();
     // Se la pagina si ricarica con iOS gia selezionato, nessun mese aperto in pagina.
     if (isIOS()) {
       document.querySelectorAll('#monthsGrid .month-body.open').forEach(function (b) { b.classList.remove('open'); });

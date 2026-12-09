@@ -5,6 +5,14 @@
  * altri stili (Base, Pro, Aurora, Chiarezza) non ne sono toccati. */
 
 .ios-month-dialog {
+  /* Centrato a centro pagina: il <dialog> da solo si centrerebbe con
+   * margin:auto, ma la dashboard azzera i margini con *{margin:0}, e
+   * cosi finiva tutto a sinistra. Posizione esplicita al centro. */
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
   border: 1px solid rgba(255, 255, 255, .14);
   border-radius: 22px;
   padding: 0;
