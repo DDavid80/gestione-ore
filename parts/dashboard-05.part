@@ -296,6 +296,28 @@ function updateFerieMonth(mIdx, col, value){
   saveData();
   renderFerie();
 }
+// Saldo REC da cedolino: rettifiche cumulative, senza modificare le registrazioni.
+function setRecSaldoOfficial(value){
+  const raw=String(value).trim().replace(',', '.');
+  if(!/^-?\\d+(?:\\.\\d{1,2})?$/.test(raw) || !Number.isFinite(Number(raw))){
+    showToast('Inserisci un saldo REC valido (es. 40,03).');
+    renderFerie();
+    return;
+  }
+  const f=ensureYear(currentYear).ferie;
+  const mIdx=currentMonthFilter===''?11:parseInt(currentMonthFilter,10);
+  const target=Math.round(Number(raw)*100)/100;
+  const previous=Number(f.recSaldoRettifiche?.[mIdx])||0;
+  // Confronto rispetto al saldo attualmente visualizzato; la variazione
+  // si applica al mese scelto e ai successivi, non ai precedenti.
+  const current=Number(document.getElementById('recSaldoOfficialInput')?.dataset.current);
+  if(!Number.isFinite(current)){showToast('Saldo REC non disponibile.');return;}
+  if(!f.recSaldoRettifiche)f.recSaldoRettifiche={};
+  f.recSaldoRettifiche[mIdx]=Math.round((previous+target-current)*100)/100;
+  saveData();
+  renderFerie();
+  showToast('Saldo REC aggiornato a '+target.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' h.');
+}
 function renderFerie(){
   const y = ensureYear(currentYear);
   const f = y.ferie;
@@ -327,6 +349,24 @@ function renderFerie(){
   }
   const saldo = {}; FERIE_COLS.forEach(c=> saldo[c] = (f.residuoPrec[c]||0) + (f.spettanza[c]||0) - cumUsu[c] + (c==='rechh' ? recupMaturato : 0));
 
+  // Prima apertura del 2026: allinea il saldo a dicembre alla cifra
+  // ufficiale comunicata (40,03 h). La differenza e' una rettifica,
+  // non un'alterazione delle ore maturate o godute.
+  if(Number(currentYear)===2026 && !f.recSaldoOfficialInit202612){
+    f.recSaldoRettifiche ||= {};
+    if(!Object.prototype.hasOwnProperty.call(f.recSaldoRettifiche,'11')){
+      const recupAnno=(y.months||[]).reduce((sum,m)=>
+        sum+(m.entries||[]).reduce((acc,e)=>acc+(e.recup && e.date && e.date>=f.recupDal?(parseFloat(e.ore)||0):0),0),0);
+      const usufruitoAnno=(f.usufruitoMonths||[]).reduce((sum,m)=>sum+(parseFloat(m.rechh)||0),0);
+      const precedenti=Object.entries(f.recSaldoRettifiche).reduce((sum,[month,delta])=>sum+(Number(month)<=11?(Number(delta)||0):0),0);
+      const saldoDicembre=(Number(f.residuoPrec.rechh)||0)+(Number(f.spettanza.rechh)||0)-usufruitoAnno+recupAnno+precedenti;
+      f.recSaldoRettifiche[11]=Math.round((40.03-saldoDicembre)*100)/100;
+    }
+    f.recSaldoOfficialInit202612=true;
+    saveData();
+  }
+  saldo.rechh=Math.round((saldo.rechh+Object.entries(f.recSaldoRettifiche||{}).reduce((sum,[month,delta])=>sum+(Number(month)<=upToMonth?(Number(delta)||0):0),0))*100)/100;
+
   const ferieSummary = document.getElementById('ferieClosedSummary');
   if(ferieSummary){
     ferieSummary.innerHTML =
@@ -340,7 +380,9 @@ function renderFerie(){
     rowHtml('Spettanza', 'spettanza', true, f.spettanza) +
     rowHtml('Recup. maturato', '', false, {rechh: recupMaturato}).replace('<td>Recup. maturato</td>', `<td>Recup. maturato<br><small style="font-weight:400">dal <input type="date" value="${f.recupDal}" onchange="updateRecupDal(this.value)" style="width:auto;min-width:0"></small></td>`) +
     rowHtml(currentMonthFilter===''? 'Usufruito (anno)' : 'Usufruito (' + MONTHS[upToMonth].charAt(0)+MONTHS[upToMonth].slice(1).toLowerCase() + ')', '', false, usuRowVals).replace('<tr>','<tr class="usu-row">') +
-    `<tr class="saldo">` + `<td>Saldo</td>` + FERIE_COLS.map(c=>`<td>${saldo[c].toFixed(2)}</td>`).join('') + `</tr>`;
+    `<tr class="saldo">` + `<td>Saldo</td>` + FERIE_COLS.map(c=> c==='rechh'
+      ? `<td><label class="rec-saldo-editor" title="Modifica il saldo REC secondo la busta paga"><span><i class="fa-solid fa-pen"></i> Modifica</span><input id="recSaldoOfficialInput" aria-label="Saldo ore REC da busta paga" data-current="${saldo.rechh.toFixed(2)}" type="text" inputmode="decimal" value="${saldo.rechh.toFixed(2).replace('.',',')}" onchange="setRecSaldoOfficial(this.value)"><small>ore · valore ufficiale</small></label></td>`
+      : `<td>${saldo[c].toFixed(2)}</td>`).join('') + `</tr>`;
 
   document.getElementById('ferieMonthRows').innerHTML = MONTHS.map((name,i)=>`
     <tr>
