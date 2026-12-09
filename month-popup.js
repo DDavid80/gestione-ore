@@ -256,8 +256,23 @@
   } else {
     boot();
   }
-  // Le funzioni della dashboard (toggleMonth ecc.) sono definite negli
-  // script caricati con la dashboard: riprova l'installazione dopo un
-  // attimo, nel caso questo file sia arrivato prima di loro.
-  setTimeout(boot, 500);
+  // Le funzioni della dashboard (toggleMonth, openAgendaMonth ecc.)
+  // sono definite negli script caricati con la dashboard: riprova
+  // l'installazione finche tutte e quattro non sono agganciate (al
+  // massimo 5 secondi). Un solo tentativo non basta: se openAgendaMonth
+  // non e ancora definita quando questo file parte, il tasto "Apri il
+  // registro giornaliero" resterebbe quello originale e aprirebbe la
+  // tendina in pagina.
+  var bootAttempts = 0;
+  function scheduleBoot() {
+    boot();
+    bootAttempts++;
+    var need =
+      (typeof window.toggleMonth !== 'function' || !window.toggleMonth.__monthPopup) ||
+      (typeof window.renderMonths !== 'function' || !window.renderMonths.__monthPopup) ||
+      (typeof window.openAgendaMonth !== 'function' || !window.openAgendaMonth.__monthPopup) ||
+      (typeof window.openAgendaDay !== 'function' || !window.openAgendaDay.__monthPopup);
+    if (need && bootAttempts < 10) setTimeout(scheduleBoot, 500);
+  }
+  setTimeout(scheduleBoot, 500);
 })();
