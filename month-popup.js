@@ -130,6 +130,11 @@
       dialogBody.appendChild(body);
       body.classList.add('open');
       dialog.showModal();
+      // Ogni mese si apre dall'inizio: senza questo, lo scorrimento
+      // verticale (e orizzontale) del mese precedente restava e il
+      // mese nuovo si apriva gia a meta tabella.
+      dialogBody.scrollTop = 0;
+      dialogBody.scrollLeft = 0;
     } catch (e) {
       // Se il pop-up non si puo aprire, rimetti tutto com'era e lascia
       // che chi chiama torni al comportamento normale in pagina.

@@ -259,6 +259,7 @@
   }
 
   .month-dialog-body thead th:first-child {
+    left: 0;
     z-index: 7;
   }
 
