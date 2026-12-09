@@ -3,7 +3,12 @@
  * dentro questo dialog, che scorre al suo interno invece di allungare
  * la pagina. Tutte le regole sono sotto .month-dialog. I colori usano
  * le variabili del tema corrente (--card, --txt, --acc...), cosi il
- * pop-up segue lo stile selezionato, chiaro o scuro che sia. */
+ * pop-up segue lo stile selezionato, chiaro o scuro che sia.
+ *
+ * ATTENZIONE: dentro il dialog finisce solo #mbody-N (il .month-body),
+ * la .month-card resta in pagina. Quindi le regole per la tabella
+ * devono partire da .month-dialog-body, MAI da .month-card: i selettori
+ * con .month-card dentro il dialog non trovano niente. */
 
 .month-dialog {
   /* Centrato a centro pagina: il <dialog> da solo si centrerebbe con
@@ -121,7 +126,7 @@
   overflow-x: auto;
 }
 
-.month-dialog-body .month-card table {
+.month-dialog-body table {
   min-width: 560px;
 }
 
@@ -185,11 +190,11 @@
 
   .month-dialog-body {
     padding: 2px 10px 16px;
-    /* Lo scorrimento orizzontale della tabella avviene qui, non nel
-     * .register-scroll: cosi l'intestazione della tabella puo restare
-     * fissa in alto mentre si scorre in verticale (con overflow-x:auto
-     * sul .register-scroll, l'overflow-y diventava auto e la thead
-     * fissa non funzionava piu). */
+    /* Lo scorrimento orizzontale della tabella avviene qui, non nei
+     * contenitori interni: solo cosi l'intestazione della tabella
+     * puo restare fissa in alto (thead sticky) mentre si scorre in
+     * verticale, e la prima colonna puo restare fissa a sinistra
+     * mentre si scorre in orizzontale. */
     overflow-x: auto;
   }
 
@@ -197,129 +202,69 @@
     height: 150px;
   }
 
-  /* Dentro il pop-up, su telefono, la tabella resta una tabella.
-   * Il layout a schede di mobile-app.css (thead nascosto, righe a
-   * griglia a due colonne, celle in blocco con etichetta sopra)
-   * dentro il dialog si rompe: data e stato si incollano, la data
-   * compare due volte e scorrendo le colonne finiscono una sopra
-   * l'altra. Qui quel layout e disattivato solo dentro il dialog:
-   * la tabella scorre in orizzontale, come su computer. */
-  .month-dialog-body .month-card table {
-    display: table !important;
-    width: 100% !important;
+  /* I contenitori interni non devono scorrere da soli, altrimenti
+   * rompono lo sticky di thead e prima colonna: lo scorrimento lo
+   * fa solo .month-dialog-body. La regola della dashboard che mette
+   * overflow-x:auto su .month-body e annullata solo qui dentro. */
+  .month-dialog-body .month-body,
+  .month-dialog-body .register-scroll {
+    overflow: visible !important;
+  }
+
+  .month-dialog-body table {
     min-width: 540px !important;
-    max-width: none !important;
-  }
-
-  .month-dialog-body .month-card table thead {
-    display: table-header-group !important;
-  }
-
-  .month-dialog-body .month-card table tbody {
-    display: table-row-group !important;
-    flex-direction: row !important;
-    gap: 0 !important;
-    width: auto !important;
-  }
-
-  .month-dialog-body .month-card table tbody tr {
-    display: table-row !important;
-    grid-template-columns: none !important;
-    gap: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-
-  .month-dialog-body .month-card table tbody tr > td,
-  .month-dialog-body .month-card table thead th {
-    display: table-cell !important;
-    width: auto !important;
-    min-width: 0;
-    padding: 8px 6px !important;
-    text-align: left !important;
-    background: transparent !important;
-    border: 0 !important;
-    border-bottom: 1px solid var(--line, rgba(255, 255, 255, .11)) !important;
-    position: static;
-  }
-
-  .month-dialog-body .month-card table tbody tr > td::before,
-  .month-dialog-body .month-card table thead th::before {
-    content: none !important;
-    display: none !important;
-  }
-
-  /* Le righe "chiuse" della vista mobile a schede: dentro il pop-up
-   * sono sempre aperte, si vedono tutte le colonne. */
-  .month-dialog-body .month-card table tbody tr.ore-day-collapsed > td:not(:first-child),
-  .month-dialog-body .month-card table tbody tr.ore-day-collapsed > td:first-child .date-cell {
-    display: table-cell !important;
   }
 
   /* Intestazione della tabella fissa mentre si scorre in verticale,
    * cosi si sa sempre a quale colonna appartengono i valori. */
-  .month-dialog-body .month-card table thead th {
+  .month-dialog-body thead th {
     position: sticky !important;
     top: 0;
     z-index: 6;
-    background: var(--bg, var(--card));
+    background: var(--bg, var(--card)) !important;
     box-shadow: 0 1px 0 var(--line, rgba(255, 255, 255, .11));
   }
 
   /* Prima colonna (data) fissa a sinistra mentre si scorre in
-   * orizzontale, con sfondo pieno: senza sfondo pieno la Nota e il
-   * badge del giorno finivano sopra la data ed erano illeggibili. */
-  .month-dialog-body .month-card table tbody tr > td:first-child,
-  .month-dialog-body .month-card table thead th:first-child {
+   * orizzontale. Lo sfondo deve essere PIENO (var(--bg), non
+   * var(--card) che negli stili vetro e traslucido): con lo sfondo
+   * traslucido la Nota scivolava sotto e si vedeva attraverso,
+   * finendo sopra la data. */
+  .month-dialog-body th:first-child,
+  .month-dialog-body td:first-child {
     position: sticky !important;
     left: 0;
     z-index: 5;
-    background: var(--bg, var(--card));
+    background: var(--bg, var(--card)) !important;
     box-shadow: 1px 0 0 var(--line, rgba(255, 255, 255, .11));
   }
 
-  .month-dialog-body .month-card table thead th:first-child {
+  .month-dialog-body thead th:first-child {
     z-index: 7;
   }
 
-  .month-dialog-body .month-card table tbody tr > td:first-child .date-cell {
-    /* Data sopra, badge del giorno (SAB / DOM / FESTA) sotto: messi
-     * in riga, il badge usciva dalla colonna e finiva sopra la Nota
-     * e sopra la colonna Ore nelle righe del fine settimana. */
+  .month-dialog-body td:first-child {
+    width: 122px;
+    min-width: 122px;
+  }
+
+  /* Data sopra, badge del giorno (SAB / DOM / FESTA) sotto: messi
+   * in riga, il badge usciva dalla colonna e finiva sopra la Nota
+   * e sopra la colonna Ore nelle righe del fine settimana. */
+  .month-dialog-body .date-cell {
     flex-direction: column !important;
     align-items: flex-start !important;
-    flex-wrap: wrap !important;
     gap: 3px !important;
-    padding: 0 !important;
-    background: transparent !important;
   }
 
-  .month-dialog-body .month-card table tbody tr > td:first-child .date-cell::before {
-    content: none !important;
-    display: none !important;
-  }
-
-  .month-dialog-body .month-card table tbody tr > td:first-child .date-cell input {
+  .month-dialog-body .date-cell input {
     width: 110px !important;
     flex: 0 1 110px !important;
     min-height: 34px !important;
   }
 
-  .month-dialog-body .month-card table tbody tr > td:first-child .date-cell .weekend-badge {
+  .month-dialog-body .date-cell .weekend-badge {
     margin-left: 0 !important;
-  }
-
-  .month-dialog-body .month-card table tbody tr > td:first-child {
-    width: 122px !important;
-    min-width: 122px !important;
-  }
-
-  .month-dialog-body .register-scroll {
-    overflow: visible;
-    -webkit-overflow-scrolling: touch;
   }
 
   .month-dialog-foot {
