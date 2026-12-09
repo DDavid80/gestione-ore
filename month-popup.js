@@ -40,12 +40,17 @@
 
   function monthSub(mIdx) {
     var sub = document.getElementById('msub-' + mIdx);
-    return sub ? sub.textContent.replace(/\s+/g, ' ').trim() : '';
+    if (!sub) return '';
+    // Mantieni le colorazioni della testata del mese in pagina: msub
+    // contiene gia gli span colorati (giorni lavorati, ferie, ore, Rep.,
+    // Recup., euro). Con textContent si perdevano tutti e il sottotitolo
+    // del pop-up diventava tutto grigio.
+    return sub.innerHTML || sub.textContent;
   }
 
   function updateHeader(mIdx) {
     if (dialogTitle) dialogTitle.textContent = monthTitle(mIdx);
-    if (dialogSub) dialogSub.textContent = monthSub(mIdx);
+    if (dialogSub) dialogSub.innerHTML = monthSub(mIdx);
   }
 
   function ensureDialog() {
