@@ -215,6 +215,25 @@
     min-width: 540px !important;
   }
 
+  /* Il pulsante a tendina dei giorni (mobile-app.js lo infila nella
+   * prima cella di ogni riga): in pagina serve ad aprire la scheda
+   * del giorno, ma dentro il pop-up la riga e gia tutta visibile e
+   * il pulsante, largo quanto giorno + stato, usciva dalla colonna
+   * della data e finiva sopra la colonna Ore. Qui dentro e nascosto. */
+  .month-dialog-body .ore-day-toggle {
+    display: none !important;
+  }
+
+  /* Le righe "chiuse" della vista mobile: dentro il pop-up sono
+   * sempre aperte, si vedono tutte le celle. */
+  .month-dialog-body tr.ore-day-collapsed > td {
+    display: table-cell !important;
+  }
+
+  .month-dialog-body tr.ore-day-collapsed > td:first-child .date-cell {
+    display: flex !important;
+  }
+
   /* Intestazione della tabella fissa mentre si scorre in verticale,
    * cosi si sa sempre a quale colonna appartengono i valori. */
   .month-dialog-body thead th {
