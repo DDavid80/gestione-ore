@@ -51,7 +51,7 @@ function updateRate(){
 function addRow(mIdx){
   ensureYear(currentYear).months[mIdx].entries.push({date:"", ore:0, rep:false, recup:false, lavorato:false, ferie:false, note:''});
   saveData();
-  renderMonths();
+  preserveMonthPosition(mIdx,ensureYear(currentYear).months[mIdx].entries.length-1,()=>renderMonths());
   const body = document.getElementById('mbody-'+mIdx);
   if(body) body.classList.add('open');
 }
@@ -214,9 +214,11 @@ function renderMonthWorkStatus(mIdx){
 }
 
 function deleteRow(mIdx, eIdx){
-  ensureYear(currentYear).months[mIdx].entries.splice(eIdx,1);
+  const y=ensureYear(currentYear);
+  const target=Math.max(0,Math.min(eIdx,y.months[mIdx].entries.length-2));
+  y.months[mIdx].entries.splice(eIdx,1);
   saveData();
-  renderMonths();
+  preserveMonthPosition(mIdx,target,()=>renderMonths());
 }
 
 function monthTotals(mIdx){
