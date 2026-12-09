@@ -1,0 +1,106 @@
+/* ===== Stile Chiarezza · scuro, calmo, un solo accento =====
+   Nuova opzione grafica dopo Base, iOS, Pro e Aurora.
+   Scura per scelta: affatica meno gli occhi. Un solo accento
+   principale (verde petrolio) e l'ambra solo per "oggi" e per
+   l'azione principale. Niente arcobaleno, niente vetro luminoso:
+   più aria, numeri grandi, gerarchia chiara.
+   Si attiva con html[data-graphic-style="chiarezza"]. */
+
+/* Il quinto pulsante va a tutta larghezza sotto la griglia 2x2,
+   in tutti gli stili, così resta "di seguito" alle opzioni esistenti. */
+.style-choice[data-style="chiarezza"]{grid-column:1/-1}
+
+html[data-graphic-style="chiarezza"] body{--ch-acc:#2dd4bf;--ch-acc2:#14b8a6;--ch-amber:#f59e0b;--ch-grad:linear-gradient(120deg,#0f766e,#14b8a6)}
+html[data-graphic-style="chiarezza"] body:not([data-theme]){--bg:#0b1116;--side:rgba(13,20,27,.88);--card:rgba(255,255,255,.045);--card-border:rgba(255,255,255,.09);--line:rgba(255,255,255,.08);--txt:#e9eef2;--txt-muted:#93a3b1;--acc:#2dd4bf;--acc-hover:#14b8a6;--success:#34d399;--warning:#f59e0b;--danger:#f87171;--purple:#a78bfa;--shadow:0 16px 40px rgba(0,0,0,.35);--soft-glow:none}
+/* Chiarezza resta scura anche se la palette è Grigio o Tortora:
+   è la scelta di questo stile, per non affaticare gli occhi. */
+html[data-graphic-style="chiarezza"] body[data-theme="grigio"]{--bg:#101315;--side:rgba(22,24,27,.88);--card:rgba(255,255,255,.045);--card-border:rgba(255,255,255,.09);--line:rgba(255,255,255,.08);--txt:#e9eef2;--txt-muted:#93a3b1;--acc:#2dd4bf;--acc-hover:#14b8a6;--success:#34d399;--warning:#f59e0b;--purple:#a78bfa;--shadow:0 16px 40px rgba(0,0,0,.4);--soft-glow:none}
+html[data-graphic-style="chiarezza"] body[data-theme="tortora"]{--bg:#0e1418;--side:rgba(16,23,28,.88);--card:rgba(255,255,255,.05);--card-border:rgba(255,255,255,.09);--line:rgba(255,255,255,.08);--txt:#e9eef2;--txt-muted:#93a3b1;--acc:#2dd4bf;--acc-hover:#14b8a6;--success:#34d399;--warning:#f59e0b;--purple:#a78bfa;--shadow:0 16px 40px rgba(0,0,0,.35);--soft-glow:none}
+
+/* sfondo: un solo alone tenue, niente aurora colorata */
+html[data-graphic-style="chiarezza"] body{background-color:var(--bg);background-image:radial-gradient(ellipse 55% 40% at 12% -5%,color-mix(in srgb,var(--ch-acc) 10%,transparent),transparent 70%);background-attachment:fixed}
+html[data-graphic-style="chiarezza"] :focus-visible{outline:2px solid var(--ch-acc);outline-offset:2px}
+html[data-graphic-style="chiarezza"] ::selection{background:color-mix(in srgb,var(--ch-acc) 35%,transparent)}
+
+/* barra laterale */
+html[data-graphic-style="chiarezza"] .side{background:var(--side);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-right:1px solid var(--card-border);box-shadow:none}
+html[data-graphic-style="chiarezza"] .brand{border-bottom:1px solid var(--line)}
+html[data-graphic-style="chiarezza"] .brand-logo{border-radius:12px;box-shadow:none}
+html[data-graphic-style="chiarezza"] .logo-tag{letter-spacing:.14em;font-size:.66rem;font-weight:700;color:var(--ch-acc)}
+html[data-graphic-style="chiarezza"] .brand-title{letter-spacing:-.02em;font-family:Georgia,'Times New Roman',serif}
+html[data-graphic-style="chiarezza"] .side label{text-transform:none;letter-spacing:0;font-size:.76rem;font-weight:600;color:var(--txt-muted);margin:20px 0 9px}
+html[data-graphic-style="chiarezza"] .side input,html[data-graphic-style="chiarezza"] .side select{background:color-mix(in srgb,var(--txt) 5%,transparent);border:1px solid var(--card-border);border-radius:12px}
+html[data-graphic-style="chiarezza"] .year-item{background:transparent;border:1px solid transparent;border-radius:12px;padding:9px 15px;margin:0 0 4px;font-weight:600;color:var(--txt-muted);box-shadow:none;transition:background .2s,color .2s,border-color .2s}
+html[data-graphic-style="chiarezza"] .year-item:hover{transform:none;background:color-mix(in srgb,var(--txt) 6%,transparent);color:var(--txt)}
+html[data-graphic-style="chiarezza"] .year-item.active{background:color-mix(in srgb,var(--ch-acc) 14%,transparent);border-color:color-mix(in srgb,var(--ch-acc) 45%,transparent);color:var(--txt);box-shadow:none}
+html[data-graphic-style="chiarezza"] .btn-sm{border-radius:999px;background:var(--ch-grad);color:#fff;border:0}
+html[data-graphic-style="chiarezza"] .style-switch{grid-template-columns:repeat(2,1fr)}
+html[data-graphic-style="chiarezza"] .style-choice{border-radius:999px;padding:8px 6px;font-size:11.5px}
+html[data-graphic-style="chiarezza"] .style-choice.active{background:#0f766e;border-color:transparent;color:#fff;box-shadow:none}
+
+/* testata e pulsanti */
+html[data-graphic-style="chiarezza"] .top h1{font-family:Georgia,'Times New Roman',serif;font-size:2rem;font-weight:700;letter-spacing:-.02em;color:var(--txt)}
+html[data-graphic-style="chiarezza"] .btn{border-radius:999px;background:color-mix(in srgb,var(--txt) 6%,transparent);border:1px solid var(--card-border);font-weight:600;transition:background .2s,transform .2s,box-shadow .2s}
+html[data-graphic-style="chiarezza"] .btn:hover{background:color-mix(in srgb,var(--ch-acc) 12%,transparent);transform:translateY(-1px)}
+html[data-graphic-style="chiarezza"] .btn.primary{background:#0f766e;border-color:transparent;color:#fff;box-shadow:none}
+html[data-graphic-style="chiarezza"] .btn.primary:hover{background:#0d9488;box-shadow:none}
+
+/* pannelli */
+html[data-graphic-style="chiarezza"] .section-card,html[data-graphic-style="chiarezza"] .chart-card,html[data-graphic-style="chiarezza"] .month-card{background:var(--card);border:1px solid var(--card-border);border-radius:20px;box-shadow:var(--shadow);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+html[data-graphic-style="chiarezza"] .section-card:hover{border-color:color-mix(in srgb,var(--ch-acc) 35%,var(--card-border))}
+html[data-graphic-style="chiarezza"] .section-card>h3 i:first-child{color:var(--ch-acc)}
+html[data-graphic-style="chiarezza"] .summary-pill{border-radius:999px;background:color-mix(in srgb,var(--txt) 6%,transparent);border:1px solid var(--card-border)}
+html[data-graphic-style="chiarezza"] .rate-box{background:color-mix(in srgb,var(--txt) 4%,transparent);border:1px solid var(--card-border);border-radius:16px}
+html[data-graphic-style="chiarezza"] .rate-box input,html[data-graphic-style="chiarezza"] .ticket-box input{border-radius:10px}
+
+/* riquadri numeri: un solo accento, niente arcobaleno */
+html[data-graphic-style="chiarezza"] .summary{gap:14px}
+html[data-graphic-style="chiarezza"] .stat{--neon:var(--ch-acc);min-height:0;padding:18px 20px!important;background:var(--card)!important;border:1px solid var(--card-border)!important;border-radius:20px;box-shadow:var(--shadow)!important;color:var(--txt);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);overflow:hidden}
+html[data-graphic-style="chiarezza"] .stat::before{content:""!important;display:block!important;position:absolute;inset:0 0 auto 0;height:3px;width:100%;border:0;border-radius:0;background:linear-gradient(90deg,var(--neon),transparent 85%);opacity:.85;pointer-events:none}
+html[data-graphic-style="chiarezza"] .stat::after{content:""!important;display:none!important}
+html[data-graphic-style="chiarezza"] .stat:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--neon) 45%,transparent)!important}
+html[data-graphic-style="chiarezza"] .stat .lbl,html[data-graphic-style="chiarezza"] .summary .stat .lbl,html[data-graphic-style="chiarezza"] .month-summary .stat .lbl{color:var(--txt-muted)!important;text-transform:none;font-size:.8rem;font-weight:600;letter-spacing:0;line-height:1.3}
+html[data-graphic-style="chiarezza"] .stat .val,html[data-graphic-style="chiarezza"] .summary .stat .val,html[data-graphic-style="chiarezza"] .month-summary .stat .val{color:var(--neon)!important;text-shadow:none!important;font-size:clamp(1.15rem,1.75vw,1.6rem);font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
+html[data-graphic-style="chiarezza"] .summary .stat:nth-child(1){--neon:var(--ch-acc)}
+html[data-graphic-style="chiarezza"] .summary .stat:nth-child(2){--neon:var(--ch-acc)}
+html[data-graphic-style="chiarezza"] .summary .stat:nth-child(3){--neon:var(--ch-acc)}
+html[data-graphic-style="chiarezza"] .summary .stat:nth-child(4){--neon:var(--ch-acc)}
+html[data-graphic-style="chiarezza"] .summary .stat:nth-child(5){--neon:var(--ch-acc)}
+html[data-graphic-style="chiarezza"] .summary .stat:nth-child(6){--neon:var(--ch-acc)}
+html[data-graphic-style="chiarezza"] .summary .stat:nth-child(7){--neon:var(--ch-acc)}
+html[data-graphic-style="chiarezza"] .month-summary .stat{--neon:var(--ch-acc)}
+html[data-graphic-style="chiarezza"] .month-summary .stat.euro{--neon:var(--ch-acc)}
+html[data-graphic-style="chiarezza"] .month-summary .stat.rep{--neon:var(--ch-amber)}
+html[data-graphic-style="chiarezza"] .month-summary .stat.recup{--neon:var(--txt-muted)}
+
+/* mesi e tabelle */
+html[data-graphic-style="chiarezza"] .months{gap:16px}
+html[data-graphic-style="chiarezza"] .month-card{overflow:hidden}
+html[data-graphic-style="chiarezza"] .month-head{background:color-mix(in srgb,var(--ch-acc) 8%,transparent);padding:15px 18px;position:relative}
+html[data-graphic-style="chiarezza"] .month-head h3{font-size:1.08rem;font-weight:700;letter-spacing:-.02em}
+html[data-graphic-style="chiarezza"] .month-head:has(.closed-mark){background:color-mix(in srgb,var(--success) 10%,transparent)}
+html[data-graphic-style="chiarezza"] .month-body{border-top:1px solid var(--line)}
+html[data-graphic-style="chiarezza"] .closed-mark{border-radius:999px}
+html[data-graphic-style="chiarezza"] th{text-transform:none;letter-spacing:0;font-size:.76rem;font-weight:600;border-bottom:1px solid var(--card-border)}
+html[data-graphic-style="chiarezza"] td{border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);padding:4px}
+html[data-graphic-style="chiarezza"] tbody tr:hover td{background:color-mix(in srgb,var(--ch-acc) 6%,transparent)}
+html[data-graphic-style="chiarezza"] td input[type=date],html[data-graphic-style="chiarezza"] td input[type=number],html[data-graphic-style="chiarezza"] td input[type=text]{background:transparent;border:1px solid transparent;border-radius:10px}
+html[data-graphic-style="chiarezza"] td input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+html[data-graphic-style="chiarezza"] td input[type=date]:hover,html[data-graphic-style="chiarezza"] td input[type=number]:hover,html[data-graphic-style="chiarezza"] td input[type=text]:hover{border-color:var(--card-border)}
+html[data-graphic-style="chiarezza"] td input[type=date]:focus,html[data-graphic-style="chiarezza"] td input[type=number]:focus,html[data-graphic-style="chiarezza"] td input[type=text]:focus{border-color:var(--ch-acc);background:color-mix(in srgb,var(--txt) 5%,transparent);outline:none}
+html[data-graphic-style="chiarezza"] .month-tot{font-variant-numeric:tabular-nums}
+html[data-graphic-style="chiarezza"] .month-closebar,html[data-graphic-style="chiarezza"] .month-close-btn,html[data-graphic-style="chiarezza"] .add-row{border-radius:14px}
+html[data-graphic-style="chiarezza"] .note-item,html[data-graphic-style="chiarezza"] .ticket-total{border-radius:16px}
+
+/* scheda notifiche nella barra laterale */
+html[data-graphic-style="chiarezza"] #notifySideCard{background:color-mix(in srgb,var(--txt) 5%,transparent);border:1px solid var(--card-border);border-radius:18px}
+html[data-graphic-style="chiarezza"] #notifySideCard h4{color:var(--txt-muted);letter-spacing:.08em}
+html[data-graphic-style="chiarezza"] #notifySideCard button{background:color-mix(in srgb,var(--ch-acc) 14%,transparent);border:1px solid color-mix(in srgb,var(--ch-acc) 40%,transparent);color:var(--txt);border-radius:999px}
+
+@media(max-width:760px){
+  html[data-graphic-style="chiarezza"] .top h1{font-size:1.7rem}
+  html[data-graphic-style="chiarezza"] .stat{padding:15px 16px!important;border-radius:18px}
+  html[data-graphic-style="chiarezza"] .section-card,html[data-graphic-style="chiarezza"] .chart-card,html[data-graphic-style="chiarezza"] .month-card{border-radius:18px}
+  html[data-graphic-style="chiarezza"] .year-item.active{box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){html[data-graphic-style="chiarezza"] *{transition:none!important}}
