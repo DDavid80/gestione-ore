@@ -74,6 +74,7 @@
     dialogBody = dialog.querySelector('.month-dialog-body');
     dialogTitle = dialog.querySelector('.month-dialog-title');
     dialogSub = dialog.querySelector('.month-dialog-sub');
+    installLiveFieldEvents();
     dialog.querySelector('.month-dialog-x').addEventListener('click', function () { dialog.close(); });
     dialog.querySelector('.month-dialog-done').addEventListener('click', function () { dialog.close(); });
     // Clic sullo sfondo (backdrop) chiude.
