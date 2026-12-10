@@ -188,6 +188,44 @@
     window.renderMonths = wrapped;
   }
 
+  // Aggiorna subito il riepilogo nella testata del dialog, non solo
+  // quando il mese viene chiuso. Nessun re-render dei campi/focus.
+  function installLiveHeader(){
+    if(typeof window.renderMonthTotal!=='function'||window.renderMonthTotal.__monthPopupLive)return;
+    var orig=window.renderMonthTotal;
+    var wrapped=function(mIdx){
+      var result=orig.apply(this,arguments);
+      if(currentMonth!==null && Number(mIdx)===currentMonth && dialog && dialog.open){
+        updateHeader(currentMonth);
+      }
+      return result;
+    };
+    wrapped.__monthPopupLive=true;
+    window.renderMonthTotal=wrapped;
+  }
+
+  // I controlli usano onchange: al termine dell'evento, dopo che i
+  // calcoli esistenti sono stati salvati, riallinea il titolo live.
+  // Evita di toccare il DOM della tabella, per non perdere focus o scroll.
+  function installLiveFieldEvents(){
+    if(!dialogBody || dialogBody.__monthPopupLiveEvents)return;
+    dialogBody.__monthPopupLiveEvents=true;
+    function laterUpdate(){
+      if(currentMonth===null || !dialog || !dialog.open)return;
+      requestAnimationFrame(function(){
+        if(currentMonth!==null && dialog.open)updateHeader(currentMonth);
+      });
+    }
+    dialogBody.addEventListener('change',laterUpdate);
+    dialogBody.addEventListener('input',function(ev){
+      if(ev.target && ev.target.matches('input[type="number"],input[type="time"]')){
+        // Anteprima numerica solo se la dashboard ha gia applicato il valore.
+        // Il riepilogo ufficiale e' aggiornato dal relativo onchange.
+        laterUpdate();
+      }
+    });
+  }
+
   // 3) "Apri il registro giornaliero" NON deve piu aprire il mese in
   // pagina: la versione originale faceva body.classList.add('open') e
   // scorreva alla tabella dentro il corpo, cosi dicembre arrivava gia
@@ -252,6 +290,8 @@
   function boot() {
     installToggleMonth();
     installRenderMonths();
+    installLiveHeader();
+    installLiveFieldEvents();
     installOpenAgendaMonth();
     installOpenAgendaDay();
   }
