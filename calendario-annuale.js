@@ -284,7 +284,7 @@
     calAnnDownloadPdf(state, { MONTHS: MONTHS, MONTH_COLORS: MONTH_COLORS,
       WEEKDAYS: WEEKDAYS, WD_SHORT: WD_SHORT, MON_SHORT: MON_SHORT,
       italianHolidays: italianHolidays, easterSunday: easterSunday,
-      isoWeek: isoWeek, isLeap: isLeap });
+      isoWeek: isoWeek, isLeap: isLeap }, true);
   }
 
   function open() {
@@ -545,14 +545,16 @@ function calAnnPdfBlob(state, helpers) {
   return new Blob([bytes], { type: 'application/pdf' });
 }
 
-function calAnnDownloadPdf(state, helpers) {
+function calAnnDownloadPdf(state, helpers, shareForPrint) {
   var blob = calAnnPdfBlob(state, helpers);
   var name = 'Calendario-' + state.year + (state.orientation === 'portrait' ? '-verticale' : '-orizzontale') + '.pdf';
+  if (shareForPrint && navigator.share && navigator.canShare) {
   var file = null;
   try { file = new File([blob], name, { type: 'application/pdf' }); } catch (e) {}
   if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
     navigator.share({ files: [file], title: 'Calendario ' + state.year }).catch(function () {});
     return;
+  }
   }
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
