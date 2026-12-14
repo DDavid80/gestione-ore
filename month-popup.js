@@ -85,6 +85,17 @@
     return dialog;
   }
 
+  function mountRegister(body, previous) {
+    var grid = body.querySelector('.register-scroll');
+    if (!grid) return;
+    var end = document.createElement('div');
+    end.className = 'register-end';
+    while (grid.nextSibling) end.appendChild(grid.nextSibling);
+    grid.appendChild(end);
+    grid.scrollTop = previous ? previous.scrollTop : 0;
+    grid.scrollLeft = previous ? previous.scrollLeft : 0;
+  }
+
   function restoreMonthBody() {
     if (currentMonth === null) return;
     var body = monthBody(currentMonth);
@@ -93,6 +104,11 @@
     var card = homeCard;
     homeCard = null;
     if (!body) return;
+    var end = body.querySelector('.register-end');
+    if (end) {
+      while (end.firstChild) body.appendChild(end.firstChild);
+      end.remove();
+    }
     body.classList.remove('open');
     if (card && card.isConnected) {
       // La scheda originale e ancora in pagina: il corpo torna dopo la testata.
@@ -131,6 +147,7 @@
       dialogBody.appendChild(body);
       body.classList.add('open');
       dialog.showModal();
+      mountRegister(body);
       // Ogni mese si apre dall'inizio: senza questo, lo scorrimento
       // verticale (e orizzontale) del mese precedente restava e il
       // mese nuovo si apriva gia a meta tabella.
@@ -173,8 +190,11 @@
           // dialog: dopo lo spostamento non ha piu un .month-card sopra.
           var newCard = fresh.closest ? fresh.closest('.month-card') : null;
           updateHeader(wasOpen);
-          dialogBody.appendChild(fresh);
+          var oldGrid = dialogBody.querySelector('.register-scroll');
+          var pos = oldGrid && { scrollTop: oldGrid.scrollTop, scrollLeft: oldGrid.scrollLeft };
+          dialogBody.replaceChildren(fresh);
           fresh.classList.add('open');
+          mountRegister(fresh, pos);
           currentMonth = wasOpen;
           homeCard = newCard;
           renderChartSoon(wasOpen);
