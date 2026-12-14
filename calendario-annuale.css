@@ -26,6 +26,7 @@
 #calAnnOverlay .cal-ann-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 #calAnnOverlay .cal-ann-brand { font-weight: 700; font-size: 15px; letter-spacing: .4px; }
 #calAnnOverlay .cal-ann-brand span { color: #8fb8dd; font-weight: 400; }
+#calAnnOverlay .cal-ann-credit { color: #5b6b82; font-size: 10px; font-weight: 400; margin-top: 2px; }
 #calAnnOverlay .cal-ann-controls button {
   background: #24334d; color: #e8edf5; border: 1px solid #35496b;
   border-radius: 8px; padding: 6px 12px; font-size: 14px; cursor: pointer;
@@ -103,10 +104,12 @@
   font-size: calc(.8cqw * var(--fs)); padding-top: .9%; }
 
 @media (max-width: 760px) {
-  #calAnnOverlay .cal-ann-months { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(6, 1fr); }
-  #calAnnOverlay .cal-ann-sheet { aspect-ratio: auto; }
-  #calAnnOverlay .cal-ann-sheet.portrait { aspect-ratio: auto; }
-  #calAnnOverlay .cal-ann-holidays .cal-ann-cols { grid-template-columns: repeat(2, 1fr); }
+  /* su telefono i caratteri in cqw diventerebbero ~4px: riscalati per restare leggibili */
+  #calAnnOverlay .cal-ann-sheet, #calAnnOverlay .cal-ann-sheet.portrait { --fs: 2.7; aspect-ratio: auto; }
+  #calAnnOverlay .cal-ann-months, #calAnnOverlay .cal-ann-sheet.portrait .cal-ann-months {
+    grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(6, 1fr); }
+  #calAnnOverlay .cal-ann-holidays .cal-ann-cols,
+  #calAnnOverlay .cal-ann-sheet.portrait .cal-ann-holidays .cal-ann-cols { grid-template-columns: repeat(2, 1fr); }
   #calAnnOverlay .cal-ann-entry { white-space: normal; }
 }
 
@@ -121,10 +124,10 @@
   body.cal-ann-open #calAnnOverlay .cal-ann-controls { display: none !important; }
   body.cal-ann-open #calAnnOverlay .cal-ann-sheet {
     page: cal-ann-landscape; width: 100%; height: 194mm; aspect-ratio: auto;
-    box-shadow: none; border-radius: 0; padding: 0;
+    --fs: 1; box-shadow: none; border-radius: 0; padding: 0;
   }
   body.cal-ann-open #calAnnOverlay .cal-ann-sheet.portrait {
-    page: cal-ann-portrait; width: 100%; height: 281mm;
+    page: cal-ann-portrait; width: 100%; height: 281mm; --fs: 1.22;
   }
   body.cal-ann-open #calAnnOverlay .cal-ann-sheet:not(.portrait) .cal-ann-months {
     grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr);
