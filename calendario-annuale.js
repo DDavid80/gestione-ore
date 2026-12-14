@@ -233,6 +233,7 @@
           '<label><input type="checkbox" data-cal="holidays"> Festivi nazionali</label>' +
           '<label><input type="checkbox" data-cal="patron"> Patrono di Genova</label>' +
           '<label><input type="checkbox" data-cal="weeks"> Numeri settimana</label>' +
+          '<button type="button" data-cal="download">Scarica PDF</button>' +
           '<button type="button" class="cal-ann-print" data-cal="print">Stampa / PDF A4</button>' +
           '<button type="button" data-cal="close" title="Chiudi">&#10005; Chiudi</button>' +
         '</div>' +
@@ -261,6 +262,12 @@
     els.land.addEventListener('click', function () { update({ orientation: 'landscape' }); });
     els.port.addEventListener('click', function () { update({ orientation: 'portrait' }); });
     overlay.querySelector('[data-cal="print"]').addEventListener('click', printSheet);
+    overlay.querySelector('[data-cal="download"]').addEventListener('click', function () {
+      calAnnDownloadPdf(state, { MONTHS: MONTHS, MONTH_COLORS: MONTH_COLORS,
+        WEEKDAYS: WEEKDAYS, WD_SHORT: WD_SHORT, MON_SHORT: MON_SHORT,
+        italianHolidays: italianHolidays, easterSunday: easterSunday,
+        isoWeek: isoWeek, isLeap: isLeap });
+    });
     overlay.querySelector('[data-cal="close"]').addEventListener('click', close);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && overlay.classList.contains('open')) close();
@@ -308,6 +315,264 @@
   }
   window.openCalendarioAnnuale = open;
   window.closeCalendarioAnnuale = close;
+
+/* Generatore PDF A4 del calendario annuale, senza librerie:
+   disegna il foglio in vettoriale (testo e rettangoli) e restituisce un Blob. */
+function calAnnPdfBlob(state, helpers) {
+  var year = state.year, portrait = state.orientation === 'portrait';
+  var W = portrait ? 595.28 : 841.89, H = portrait ? 841.89 : 595.28;
+  var M = 22.68; /* margine 8mm */
+  var CW = W - 2 * M;
+  var MONTHS = helpers.MONTHS, COLORS = helpers.MONTH_COLORS,
+      WEEKDAYS = helpers.WEEKDAYS, WD = helpers.WD_SHORT, MON = helpers.MON_SHORT;
+  var holidaysRaw = state.holidays ? helpers.italianHolidays(year) : {};
+  var holidays = {};
+  if (holidaysRaw instanceof Map) holidaysRaw.forEach(function (v, k) { holidays[k] = v; });
+  else holidays = holidaysRaw;
+  var leap = helpers.isLeap(year);
+
+  function rgb(hex) {
+    var n = parseInt(hex.slice(1), 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+  function tintRgb(hex, keep) {
+    var c = rgb(hex);
+    return c.map(function (v) { return 1 - (1 - v) * keep; });
+  }
+  var INK = rgb('#1a2332'), MUTED = rgb('#5b6b82'), GRID = rgb('#b9c4d0'),
+      SATBG = rgb('#e3eef9'), SATTX = rgb('#2471a3'),
+      SUNBG = rgb('#fdecea'), SUNTX = rgb('#c0392b'),
+      HOLBG = rgb('#c0392b'), PATBG = rgb('#e67e22'),
+      DAYTX = rgb('#111c2b'), WKTX = [0.60, 0.65, 0.73], WHITE = [1, 1, 1];
+
+  var ops = [];
+  function num(v) { return Math.round(v * 100) / 100; }
+  function fill(c) { ops.push(num(c[0]) + ' ' + num(c[1]) + ' ' + num(c[2]) + ' rg'); }
+  function stroke(c) { ops.push(num(c[0]) + ' ' + num(c[1]) + ' ' + num(c[2]) + ' RG'); }
+  function rect(x, yTop, w, h, c) { /* yTop dall'alto */
+    fill(c);
+    ops.push(num(x) + ' ' + num(H - yTop - h) + ' ' + num(w) + ' ' + num(h) + ' re f');
+  }
+  function line(x1, yTop, x2, c, wdt) {
+    stroke(c); ops.push(num(wdt || 1) + ' w');
+    ops.push(num(x1) + ' ' + num(H - yTop) + ' m ' + num(x2) + ' ' + num(H - yTop) + ' l S');
+  }
+  function esc(s) {
+    return String(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)')
+      .replace(/•/g, '\x95').replace(/–/g, '\x96').replace(/—/g, '\x97');
+  }
+  function textW(s, size, bold) {
+    var w = 0;
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (ch === ' ') w += 0.278;
+      else if ('iljtf.,:;\'|'.indexOf(ch) >= 0) w += 0.30;
+      else if ('mwMW'.indexOf(ch) >= 0) w += 0.86;
+      else if (ch >= 'A' && ch <= 'Z') w += 0.68;
+      else if (ch >= '0' && ch <= '9') w += 0.556;
+      else w += 0.52;
+    }
+    return w * size * (bold ? 1.04 : 1);
+  }
+  function text(s, x, yTop, size, bold, c, align) {
+    if (align === 'center') x -= textW(s, size, bold) / 2;
+    else if (align === 'right') x -= textW(s, size, bold);
+    fill(c);
+    ops.push('BT /' + (bold ? 'F2' : 'F1') + ' ' + num(size) + ' Tf ' +
+             num(x) + ' ' + num(H - yTop - size * 0.82) + ' Td (' + esc(s) + ') Tj ET');
+  }
+
+  /* sfondo */
+  rect(0, 0, W, H, WHITE);
+
+  /* intestazione */
+  var y = M;
+  var titleSize = portrait ? 23 : 25;
+  text('CALENDARIO ' + year, M, y, titleSize, true, INK);
+  text('ITALIA  \x95  ANNO ' + (leap ? 'BISESTILE (366 GIORNI)' : 'NON BISESTILE (365 GIORNI)'),
+       M, y + titleSize + 4, 9, false, MUTED);
+  var legend = [['Sabato', SATBG, SATTX], ['Domenica', SUNBG, SUNTX]];
+  if (state.holidays) legend.push(['Festivo Nazionale', HOLBG, HOLBG]);
+  if (state.patron) legend.push(['Patrono di Genova', PATBG, PATBG]);
+  var lx = M + CW;
+  for (var li = legend.length - 1; li >= 0; li--) {
+    var label = legend[li][0], lw = textW(label, 9, false);
+    lx -= lw;
+    text(label, lx, y + titleSize - 2, 9, false, INK);
+    lx -= 13;
+    rect(lx, y + titleSize - 1, 9, 9, legend[li][1]);
+    stroke(legend[li][2]); ops.push('0.7 w');
+    ops.push(num(lx) + ' ' + num(H - (y + titleSize - 1) - 9) + ' 9 9 re S');
+    lx -= 14;
+  }
+  y += titleSize + 22;
+  line(M, y, M + CW, INK, 1.6);
+  y += 10;
+
+  /* area mesi */
+  var cols = portrait ? 3 : 4, rows = portrait ? 4 : 3;
+  var footH = 18, holH = portrait ? 118 : 92;
+  var gridH = H - M - footH - holH - y;
+  var gapX = CW * 0.012, gapY = gridH * 0.022;
+  var boxW = (CW - gapX * (cols - 1)) / cols;
+  var boxH = (gridH - gapY * (rows - 1)) / rows;
+  var daySize = portrait ? 10.5 : 10;
+  var headH = portrait ? 17 : 16, wdH = 13;
+
+  for (var m = 0; m < 12; m++) {
+    var cx = M + (m % cols) * (boxW + gapX);
+    var cy = y + Math.floor(m / cols) * (boxH + gapY);
+    var color = COLORS[m];
+    /* riquadro */
+    stroke(GRID); ops.push('0.8 w');
+    ops.push(num(cx) + ' ' + num(H - cy - boxH) + ' ' + num(boxW) + ' ' + num(boxH) + ' re S');
+    rect(cx, cy, boxW, headH, rgb(color));
+    text(MONTHS[m], cx + 6, cy + 2.5, portrait ? 11 : 10.5, true, WHITE);
+    var tableY = cy + headH, tableH = boxH - headH;
+    var wkW = state.weeks ? boxW * 0.11 : 0;
+    var cellW = (boxW - wkW) / 7, rowH = tableH / 7;
+    /* colonne sabato/domenica a tutta altezza */
+    rect(cx + wkW + 5 * cellW, tableY, cellW, tableH, SATBG);
+    rect(cx + wkW + 6 * cellW, tableY, cellW, tableH, SUNBG);
+    /* banda giorni settimana */
+    rect(cx, tableY, wkW + 5 * cellW, wdH, tintRgb(color, 0.14));
+    if (state.weeks) text('s', cx + wkW / 2, tableY + 2, 8, true, WKTX, 'center');
+    for (var d = 0; d < 7; d++) {
+      var dc = d === 5 ? SATTX : d === 6 ? SUNTX : MUTED;
+      text(WEEKDAYS[d], cx + wkW + d * cellW + cellW / 2, tableY + 2, 8.5, true, dc, 'center');
+    }
+    var startOffset = (new Date(year, m, 1).getDay() + 6) % 7;
+    var daysInMonth = new Date(year, m + 1, 0).getDate();
+    var day = 1;
+    for (var week = 0; week < 6; week++) {
+      var ry = tableY + wdH + week * ((tableH - wdH) / 6);
+      var rh = (tableH - wdH) / 6;
+      if (state.weeks && day <= daysInMonth) {
+        var monday = new Date(year, m, 1 - startOffset + week * 7);
+        text(String(helpers.isoWeek(monday)), cx + wkW / 2, ry + rh / 2 - 4, 7.5, false, WKTX, 'center');
+      }
+      for (var dow = 0; dow < 7; dow++) {
+        if ((week === 0 && dow < startOffset) || day > daysInMonth) continue;
+        var key = (m + 1) + '-' + day;
+        var cellX = cx + wkW + dow * cellW;
+        var tx = cellX + cellW / 2, ty = ry + rh / 2 - daySize / 2;
+        if (holidays[key]) {
+          rect(cellX, ry, cellW, rh, HOLBG);
+          text(String(day), tx, ty, daySize, true, WHITE, 'center');
+        } else if (state.patron && key === '6-24') {
+          rect(cellX, ry, cellW, rh, PATBG);
+          text(String(day), tx, ty, daySize, true, WHITE, 'center');
+        } else if (dow === 5) {
+          text(String(day), tx, ty, daySize, true, SATTX, 'center');
+        } else if (dow === 6) {
+          text(String(day), tx, ty, daySize, true, SUNTX, 'center');
+        } else {
+          text(String(day), tx, ty, daySize, true, DAYTX, 'center');
+        }
+        day++;
+      }
+    }
+  }
+
+  /* elenco festività */
+  var entries = [];
+  if (state.holidays) {
+    var easter = helpers.easterSunday(year);
+    var eKey = (easter.getMonth() + 1) + '-' + easter.getDate();
+    var eMonday = new Date(easter); eMonday.setDate(easter.getDate() + 1);
+    var mKey = (eMonday.getMonth() + 1) + '-' + eMonday.getDate();
+    Object.keys(holidays).forEach(function (key) {
+      if (key === mKey) return;
+      var parts = key.split('-').map(Number), mm = parts[0], dd = parts[1];
+      var wd = WD[(new Date(year, mm - 1, dd).getDay() + 6) % 7];
+      if (key === eKey) {
+        var wdM = WD[(eMonday.getDay() + 6) % 7];
+        entries.push({ sort: mm * 100 + dd, pat: false,
+          label: wd + ' ' + dd + ' / ' + wdM + ' ' + eMonday.getDate() + ' ' + MON[mm - 1],
+          name: "Pasqua e Lunedì dell'Angelo" });
+      } else {
+        entries.push({ sort: mm * 100 + dd, pat: false,
+          label: wd + ' ' + dd + ' ' + MON[mm - 1], name: holidays[key] });
+      }
+    });
+  }
+  if (state.patron) {
+    var pWd = WD[(new Date(year, 5, 24).getDay() + 6) % 7];
+    entries.push({ sort: 624, pat: true, label: pWd + ' 24 Giu',
+                   name: 'S. Giovanni Battista (Genova)' });
+  }
+  entries.sort(function (a, b) { return a.sort - b.sort; });
+
+  var hy = H - M - footH - holH + 8;
+  if (entries.length) {
+    text('FESTIVITÀ NAZIONALI PREVISTE IN ITALIA \x96 ' + year, M, hy, 10.5, true, INK);
+    var nCols = portrait ? 3 : 4;
+    var perCol = Math.ceil(entries.length / nCols);
+    var colW = CW / nCols;
+    entries.forEach(function (e, i) {
+      var ex = M + Math.floor(i / perCol) * colW;
+      var ey = hy + 16 + (i % perCol) * 13.5;
+      var label = e.label;
+      var eSize = 9;
+      var totalW = textW(label, 9, true) + textW(' \x96 ' + e.name, 9, false);
+      if (totalW > colW - 8) eSize = 9 * (colW - 8) / totalW;
+      text(label, ex, ey, eSize, true, e.pat ? PATBG : SUNTX);
+      text(' \x96 ' + e.name, ex + textW(label, eSize, true), ey, eSize, false, INK);
+    });
+  }
+
+  /* piè di foglio */
+  var fy = H - M - 12;
+  text('Calendario Annuale ' + year + ' \x95 Settimane Lun\x96Dom', M, fy, 8, false, MUTED);
+  text('Created by Del Cielo D.', M + CW / 2, fy, 8, false, MUTED, 'center');
+  text('Pagina 1 di 1', M + CW, fy, 8, false, MUTED, 'right');
+
+  /* assemblaggio PDF */
+  var content = ops.join('\n');
+  var objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + num(W) + ' ' + num(H) + '] ' +
+      '/Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+    '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream'
+  ];
+  var pdf = '%PDF-1.4\n';
+  var offsets = [];
+  objects.forEach(function (obj, i) {
+    offsets.push(pdf.length);
+    pdf += (i + 1) + ' 0 obj\n' + obj + '\nendobj\n';
+  });
+  var xrefPos = pdf.length;
+  pdf += 'xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n';
+  offsets.forEach(function (off) {
+    pdf += ('0000000000' + off).slice(-10) + ' 00000 n \n';
+  });
+  pdf += 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\n' +
+         'startxref\n' + xrefPos + '\n%%EOF';
+  var bytes = new Uint8Array(pdf.length);
+  for (var i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;
+  return new Blob([bytes], { type: 'application/pdf' });
+}
+
+function calAnnDownloadPdf(state, helpers) {
+  var blob = calAnnPdfBlob(state, helpers);
+  var name = 'Calendario-' + state.year + (state.orientation === 'portrait' ? '-verticale' : '-orizzontale') + '.pdf';
+  var file = null;
+  try { file = new File([blob], name, { type: 'application/pdf' }); } catch (e) {}
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file], title: 'Calendario ' + state.year }).catch(function () {});
+    return;
+  }
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+}
 
   function addSidebarItem() {
     if (document.getElementById('calAnnBtn')) return true;
