@@ -260,12 +260,35 @@
     els.weeks.addEventListener('change', function () { update({ weeks: els.weeks.checked }); });
     els.land.addEventListener('click', function () { update({ orientation: 'landscape' }); });
     els.port.addEventListener('click', function () { update({ orientation: 'portrait' }); });
-    overlay.querySelector('[data-cal="print"]').addEventListener('click', function () { window.print(); });
+    overlay.querySelector('[data-cal="print"]').addEventListener('click', printSheet);
     overlay.querySelector('[data-cal="close"]').addEventListener('click', close);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && overlay.classList.contains('open')) close();
     });
     render();
+  }
+
+  function printSheet() {
+    var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || ''));
+    if (!isIOS) { window.print(); return; }
+    /* su iPhone/iPad window.print() spesso non apre nulla, specie da PWA:
+       apro il foglio da solo in una nuova scheda e stampo da lì */
+    var w = window.open('', '_blank');
+    if (!w) { window.print(); return; }
+    var bust = '';
+    var link = document.querySelector('link[href*="calendario-annuale.css"]');
+    if (link) bust = link.getAttribute('href');
+    w.document.write('<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<title>Calendario ' + state.year + ' — Italia</title>' +
+      (bust ? '<link rel="stylesheet" href="' + bust + '">' : '') +
+      '<style>body{margin:0;background:#10151f}</style></head>' +
+      '<body class="cal-ann-open"><div id="calAnnOverlay" class="open">' +
+      sheet.outerHTML + '</div></body></html>');
+    w.document.close();
+    w.focus();
+    setTimeout(function () { try { w.print(); } catch (e) {} }, 700);
   }
 
   function open() {
