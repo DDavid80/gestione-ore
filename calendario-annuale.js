@@ -279,23 +279,12 @@
     var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
       (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || ''));
     if (!isIOS) { window.print(); return; }
-    /* su iPhone/iPad window.print() spesso non apre nulla, specie da PWA:
-       apro il foglio da solo in una nuova scheda e stampo da lì */
-    var w = window.open('', '_blank');
-    if (!w) { window.print(); return; }
-    var bust = '';
-    var link = document.querySelector('link[href*="calendario-annuale.css"]');
-    if (link) bust = link.getAttribute('href');
-    w.document.write('<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8">' +
-      '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-      '<title>Calendario ' + state.year + ' — Italia</title>' +
-      (bust ? '<link rel="stylesheet" href="' + bust + '">' : '') +
-      '<style>body{margin:0;background:#10151f}</style></head>' +
-      '<body class="cal-ann-open"><div id="calAnnOverlay" class="open">' +
-      sheet.outerHTML + '</div></body></html>');
-    w.document.close();
-    w.focus();
-    setTimeout(function () { try { w.print(); } catch (e) {} }, 700);
+    /* su iPhone/iPad la stampa dal browser non si apre: genero il PDF e
+       apro la condivisione, da lì si salva in File o si stampa */
+    calAnnDownloadPdf(state, { MONTHS: MONTHS, MONTH_COLORS: MONTH_COLORS,
+      WEEKDAYS: WEEKDAYS, WD_SHORT: WD_SHORT, MON_SHORT: MON_SHORT,
+      italianHolidays: italianHolidays, easterSunday: easterSunday,
+      isoWeek: isoWeek, isLeap: isLeap });
   }
 
   function open() {
