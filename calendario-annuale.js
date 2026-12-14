@@ -190,7 +190,7 @@
     }
 
     html += '<div class="cal-ann-foot"><span>Calendario Annuale ' + year +
-            ' • Settimane Lun–Dom</span><span>Pagina 1 di 1</span></div>';
+            ' • Settimane Lun–Dom</span><span>Created by Del Cielo D.</span><span>Pagina 1 di 1</span></div>';
     return html;
   }
 
@@ -218,7 +218,7 @@
     overlay.setAttribute('aria-label', 'Calendario annuale');
     overlay.innerHTML =
       '<div class="cal-ann-controls">' +
-        '<div class="cal-ann-group"><div class="cal-ann-brand">Calendario Annuale <span>· Italia</span></div></div>' +
+        '<div class="cal-ann-group"><div class="cal-ann-brand">Calendario Annuale <span>· Italia</span><div class="cal-ann-credit">Created by Del Cielo D.</div></div></div>' +
         '<div class="cal-ann-group">' +
           '<button type="button" data-cal="prev" title="Anno precedente">&#9664;</button>' +
           '<input type="number" data-cal="year" min="1900" max="2200" step="1" aria-label="Anno">' +
