@@ -261,7 +261,12 @@
     els.weeks.addEventListener('change', function () { update({ weeks: els.weeks.checked }); });
     els.land.addEventListener('click', function () { update({ orientation: 'landscape' }); });
     els.port.addEventListener('click', function () { update({ orientation: 'portrait' }); });
-    overlay.querySelector('[data-cal="print"]').addEventListener('click', printSheet);
+    var printButton = overlay.querySelector('[data-cal="print"]');
+    if (desktopEdge()) {
+      printButton.textContent = 'Apri PDF per stampare';
+      printButton.title = 'Nella nuova scheda usa la stampante o Ctrl+P. Se la scheda è bloccata, il PDF viene scaricato.';
+    }
+    printButton.addEventListener('click', printSheet);
     overlay.querySelector('[data-cal="download"]').addEventListener('click', function () {
       calAnnDownloadPdf(state, { MONTHS: MONTHS, MONTH_COLORS: MONTH_COLORS,
         WEEKDAYS: WEEKDAYS, WD_SHORT: WD_SHORT, MON_SHORT: MON_SHORT,
@@ -275,16 +280,36 @@
     render();
   }
 
+  function desktopEdge() {
+    return /(?:Edg|Edge)\//.test(navigator.userAgent) ||
+      (navigator.userAgentData?.brands || []).some(function (b) { return b.brand === 'Microsoft Edge'; });
+  }
+
   function printSheet() {
     var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
       (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || ''));
-    if (!isIOS) { window.print(); return; }
-    /* su iPhone/iPad la stampa dal browser non si apre: genero il PDF e
-       apro la condivisione, da lì si salva in File o si stampa */
-    calAnnDownloadPdf(state, { MONTHS: MONTHS, MONTH_COLORS: MONTH_COLORS,
+    if (!isIOS && !desktopEdge()) { window.print(); return; }
+    var helpers = { MONTHS: MONTHS, MONTH_COLORS: MONTH_COLORS,
       WEEKDAYS: WEEKDAYS, WD_SHORT: WD_SHORT, MON_SHORT: MON_SHORT,
       italianHolidays: italianHolidays, easterSunday: easterSunday,
-      isoWeek: isoWeek, isLeap: isLeap }, true);
+      isoWeek: isoWeek, isLeap: isLeap };
+    if (isIOS) { calAnnDownloadPdf(state, helpers, true); return; }
+
+    // Edge: stampa dal lettore PDF senza mandare in stampa la dashboard.
+    var pdf = calAnnPdfBlob(state, helpers);
+    var url = URL.createObjectURL(pdf);
+    var preview;
+    try {
+      preview = window.open('about:blank', '_blank');
+      if (preview) {
+        preview.opener = null;
+        preview.location.replace(url);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 300000);
+        return;
+      }
+    } catch (err) { if (preview) preview.close(); }
+    URL.revokeObjectURL(url);
+    saveCalendarPdf(pdf, state);
   }
 
   function open() {
@@ -545,9 +570,13 @@ function calAnnPdfBlob(state, helpers) {
   return new Blob([bytes], { type: 'application/pdf' });
 }
 
+function calendarFileName(state) {
+  return 'Calendario-' + state.year + (state.orientation === 'portrait' ? '-verticale' : '-orizzontale') + '.pdf';
+}
+
 function calAnnDownloadPdf(state, helpers, shareForPrint) {
   var blob = calAnnPdfBlob(state, helpers);
-  var name = 'Calendario-' + state.year + (state.orientation === 'portrait' ? '-verticale' : '-orizzontale') + '.pdf';
+  var name = calendarFileName(state);
   if (shareForPrint && navigator.share && navigator.canShare) {
   var file = null;
   try { file = new File([blob], name, { type: 'application/pdf' }); } catch (e) {}
@@ -556,6 +585,11 @@ function calAnnDownloadPdf(state, helpers, shareForPrint) {
     return;
   }
   }
+  saveCalendarPdf(blob, state);
+}
+
+function saveCalendarPdf(blob, state) {
+  var name = calendarFileName(state);
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
   a.href = url; a.download = name;
