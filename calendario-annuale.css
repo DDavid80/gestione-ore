@@ -1,0 +1,142 @@
+/* Calendario annuale — modulo aggiuntivo per Gestione Ore.
+   Tutti i selettori sono limitati all'overlay #calAnnOverlay:
+   nessuna regola globale, nessuna modifica agli stili esistenti. */
+
+#calAnnOverlay {
+  --cal-ink: #1a2332; --cal-muted: #5b6b82; --cal-grid: #b9c4d0;
+  --cal-sat-bg: #e3eef9; --cal-sat-tx: #2471a3;
+  --cal-sun-bg: #fdecea; --cal-sun-tx: #c0392b;
+  --cal-hol-bg: #c0392b; --cal-pat-bg: #e67e22;
+  position: fixed; inset: 0; z-index: 10000; overflow: auto;
+  background: #10151f; color: #e8edf5;
+  font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  display: none; flex-direction: column; align-items: center;
+  padding: 14px 10px 22px;
+}
+#calAnnOverlay.open { display: flex; }
+#calAnnOverlay, #calAnnOverlay * { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ---------- barra comandi ---------- */
+#calAnnOverlay .cal-ann-controls {
+  width: min(1400px, 98vw); display: flex; flex-wrap: wrap; gap: 10px 18px;
+  align-items: center; justify-content: space-between;
+  background: #1a2332; border: 1px solid #2b3850; border-radius: 12px;
+  padding: 10px 16px; margin-bottom: 14px;
+}
+#calAnnOverlay .cal-ann-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#calAnnOverlay .cal-ann-brand { font-weight: 700; font-size: 15px; letter-spacing: .4px; }
+#calAnnOverlay .cal-ann-brand span { color: #8fb8dd; font-weight: 400; }
+#calAnnOverlay .cal-ann-controls button {
+  background: #24334d; color: #e8edf5; border: 1px solid #35496b;
+  border-radius: 8px; padding: 6px 12px; font-size: 14px; cursor: pointer;
+  font-family: inherit; width: auto;
+}
+#calAnnOverlay .cal-ann-controls button:hover { background: #2e4162; }
+#calAnnOverlay .cal-ann-controls input[type="number"] {
+  width: 84px; background: #10151f; color: #fff; border: 1px solid #35496b;
+  border-radius: 8px; padding: 6px 8px; font-size: 15px; font-weight: 700; text-align: center;
+  font-family: inherit;
+}
+#calAnnOverlay .cal-ann-controls label {
+  font-size: 13.5px; display: flex; align-items: center; gap: 6px; cursor: pointer;
+  color: #e8edf5; text-transform: none; letter-spacing: normal;
+}
+#calAnnOverlay .cal-ann-controls input[type="checkbox"] {
+  width: 16px; height: 16px; accent-color: #e67e22; cursor: pointer;
+}
+#calAnnOverlay .cal-ann-print { background: #c0392b !important; border-color: #e74c3c !important; font-weight: 700; }
+#calAnnOverlay .cal-ann-print:hover { background: #d64541 !important; }
+#calAnnOverlay .cal-ann-seg { display: flex; border: 1px solid #35496b; border-radius: 8px; overflow: hidden; }
+#calAnnOverlay .cal-ann-seg button { border: none; border-radius: 0; background: #10151f; }
+#calAnnOverlay .cal-ann-seg button.active { background: #2471a3; color: #fff; font-weight: 700; }
+
+/* ---------- foglio calendario ---------- */
+#calAnnOverlay .cal-ann-sheet {
+  --fs: 1;
+  container-type: inline-size;
+  width: min(1400px, 98vw); aspect-ratio: 297 / 210;
+  background: #fff; color: var(--cal-ink); border-radius: 6px;
+  padding: 2.2% 2.6% 1.6%; display: flex; flex-direction: column;
+  box-shadow: 0 10px 34px rgba(0,0,0,.45);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+#calAnnOverlay .cal-ann-sheet.portrait { width: min(980px, 98vw); aspect-ratio: 210 / 297; --fs: 1.22; }
+#calAnnOverlay .cal-ann-sheet.portrait .cal-ann-months { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); }
+#calAnnOverlay .cal-ann-sheet.portrait .cal-ann-holidays .cal-ann-cols { grid-template-columns: repeat(3, 1fr); }
+#calAnnOverlay .cal-ann-head { display: flex; justify-content: space-between; align-items: flex-end;
+  border-bottom: 2px solid var(--cal-ink); padding-bottom: .45em; }
+#calAnnOverlay .cal-ann-head h1 { font-size: calc(2.45cqw * var(--fs)); letter-spacing: .5px; line-height: 1; color: var(--cal-ink); }
+#calAnnOverlay .cal-ann-sub { color: var(--cal-muted); font-size: calc(.95cqw * var(--fs)); margin-top: .35em; letter-spacing: .6px; }
+#calAnnOverlay .cal-ann-legend { display: flex; gap: 1.1em; font-size: calc(.95cqw * var(--fs)); padding-bottom: .2em; flex-wrap: wrap; justify-content: flex-end; }
+#calAnnOverlay .cal-ann-legend .cal-ann-item { display: flex; align-items: center; gap: .45em; }
+#calAnnOverlay .cal-ann-sw { width: 1.05em; height: 1.05em; border-radius: .25em; border: 1px solid; display: inline-block; }
+#calAnnOverlay .cal-ann-sw-sat { background: var(--cal-sat-bg); border-color: var(--cal-sat-tx); }
+#calAnnOverlay .cal-ann-sw-sun { background: var(--cal-sun-bg); border-color: var(--cal-sun-tx); }
+#calAnnOverlay .cal-ann-sw-hol { background: var(--cal-hol-bg); border-color: var(--cal-hol-bg); }
+#calAnnOverlay .cal-ann-sw-pat { background: var(--cal-pat-bg); border-color: var(--cal-pat-bg); }
+
+#calAnnOverlay .cal-ann-months { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr); gap: 1.1% 1.2%; padding-top: 1.1%; min-height: 0; }
+#calAnnOverlay .cal-ann-month { border: 1px solid var(--cal-grid); border-radius: 7px; overflow: hidden;
+  display: flex; flex-direction: column; background: #fff; }
+#calAnnOverlay .cal-ann-month h2 { color: #fff; font-size: calc(1.15cqw * var(--fs)); padding: .32em .6em; letter-spacing: .6px; }
+#calAnnOverlay .cal-ann-month table { flex: 1; width: 100%; border-collapse: collapse; table-layout: fixed; }
+#calAnnOverlay .cal-ann-month th, #calAnnOverlay .cal-ann-month td { text-align: center; vertical-align: middle; padding: 0; border: none; background: transparent; }
+#calAnnOverlay .cal-ann-month th { font-size: calc(.85cqw * var(--fs)); color: var(--cal-muted); height: 1.9em; font-weight: 700; }
+#calAnnOverlay .cal-ann-month th.cal-ann-sat { color: var(--cal-sat-tx); background: var(--cal-sat-bg); }
+#calAnnOverlay .cal-ann-month th.cal-ann-sun { color: var(--cal-sun-tx); background: var(--cal-sun-bg); }
+#calAnnOverlay .cal-ann-month td { font-size: calc(1.05cqw * var(--fs)); font-weight: 600; color: #111c2b; }
+#calAnnOverlay .cal-ann-month td.cal-ann-sat { background: var(--cal-sat-bg); color: var(--cal-sat-tx); font-weight: 700; }
+#calAnnOverlay .cal-ann-month td.cal-ann-sun { background: var(--cal-sun-bg); color: var(--cal-sun-tx); font-weight: 700; }
+#calAnnOverlay .cal-ann-month td.cal-ann-hol { background: var(--cal-hol-bg); color: #fff; font-weight: 700; }
+#calAnnOverlay .cal-ann-month td.cal-ann-pat { background: var(--cal-pat-bg); color: #fff; font-weight: 700; }
+#calAnnOverlay .cal-ann-month th.cal-ann-wk, #calAnnOverlay .cal-ann-month td.cal-ann-wk {
+  color: #9aa7ba; font-size: calc(.82cqw * var(--fs)); font-weight: 400; }
+
+#calAnnOverlay .cal-ann-holidays { padding-top: 1%; }
+#calAnnOverlay .cal-ann-holidays h3 { font-size: calc(1.1cqw * var(--fs)); letter-spacing: .4px; margin-bottom: .45em; color: var(--cal-ink); }
+#calAnnOverlay .cal-ann-holidays .cal-ann-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 2%; }
+#calAnnOverlay .cal-ann-entry { font-size: calc(.92cqw * var(--fs)); line-height: 1.55; white-space: nowrap; }
+#calAnnOverlay .cal-ann-entry b { color: var(--cal-sun-tx); }
+#calAnnOverlay .cal-ann-entry b.cal-ann-pat { color: var(--cal-pat-bg); }
+#calAnnOverlay .cal-ann-foot { display: flex; justify-content: space-between; color: var(--cal-muted);
+  font-size: calc(.8cqw * var(--fs)); padding-top: .9%; }
+
+@media (max-width: 760px) {
+  #calAnnOverlay .cal-ann-months { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(6, 1fr); }
+  #calAnnOverlay .cal-ann-sheet { aspect-ratio: auto; }
+  #calAnnOverlay .cal-ann-sheet.portrait { aspect-ratio: auto; }
+  #calAnnOverlay .cal-ann-holidays .cal-ann-cols { grid-template-columns: repeat(2, 1fr); }
+  #calAnnOverlay .cal-ann-entry { white-space: normal; }
+}
+
+/* ---------- stampa: solo con overlay aperto ---------- */
+@page cal-ann-landscape { size: A4 landscape; margin: 8mm; }
+@page cal-ann-portrait { size: A4 portrait; margin: 8mm; }
+@media print {
+  body.cal-ann-open > *:not(#calAnnOverlay) { display: none !important; }
+  body.cal-ann-open #calAnnOverlay {
+    position: static; overflow: visible; background: #fff; padding: 0; display: block;
+  }
+  body.cal-ann-open #calAnnOverlay .cal-ann-controls { display: none !important; }
+  body.cal-ann-open #calAnnOverlay .cal-ann-sheet {
+    page: cal-ann-landscape; width: 100%; height: 194mm; aspect-ratio: auto;
+    box-shadow: none; border-radius: 0; padding: 0;
+  }
+  body.cal-ann-open #calAnnOverlay .cal-ann-sheet.portrait {
+    page: cal-ann-portrait; width: 100%; height: 281mm;
+  }
+  body.cal-ann-open #calAnnOverlay .cal-ann-sheet:not(.portrait) .cal-ann-months {
+    grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr);
+  }
+  body.cal-ann-open #calAnnOverlay .cal-ann-sheet.portrait .cal-ann-months {
+    grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr);
+  }
+  body.cal-ann-open #calAnnOverlay .cal-ann-sheet:not(.portrait) .cal-ann-holidays .cal-ann-cols {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  body.cal-ann-open #calAnnOverlay .cal-ann-sheet.portrait .cal-ann-holidays .cal-ann-cols {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  body.cal-ann-open #calAnnOverlay .cal-ann-entry { white-space: nowrap; }
+}
